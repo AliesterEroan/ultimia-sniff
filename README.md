@@ -185,4 +185,4 @@ Personal, non-commercial use only. Intended for protocol research on software yo
 
 ---
 
-*Author: AliesterEroan*
+Built with ❤️ by AliesterEroan
