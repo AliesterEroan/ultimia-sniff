@@ -6,7 +6,7 @@
 
 **Packet recon tool for SoulWorker — live capture, opcode decoding, filtering, export. Built for mapping the 2.3.34.7 wire protocol.**
 
-> Part of the **Ultimia** suite: `../Ultimia/launcher` (player app), `../Ultimia/dashboard` (admin panel), `../Ultimia/server` (emulator), `../Ultimia/reference` (protocol references).
+> Part of the **[Ultimia](https://github.com/AliesterEroan) suite**: [ultimia-launcher](https://github.com/AliesterEroan/ultimia-launcher) · [ultimiadash](https://github.com/AliesterEroan/ultimiadash) · [ultimia-server](https://github.com/AliesterEroan/ultimia-server) — four apps for running SoulWorker locally.
 
 ---
 
