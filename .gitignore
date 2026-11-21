@@ -24,3 +24,7 @@ raw_*.bin
 
 # NOTE: vendor/wpcap.lib (build import library) and assets/ (embedded by
 # src/ui.rs) are intentionally TRACKED — do not ignore them.
+# Internal working notes — never publish
+NOTES.md
+WHAT_WE_NEED.md
+CAPTURE_GUIDE.md
