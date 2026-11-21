@@ -21,6 +21,7 @@
 - [⚠️ Limitations](#-limitations)
 - [🔒 Privacy](#-privacy)
 - [📜 License](#-license)
+- [📧 Contact](#-contact)
 
 ---
 
@@ -176,6 +177,11 @@ Ultimia Sniff is proprietary software — see [LICENSE](LICENSE) for the full te
 **Copyright © 2026 AliesterEroan. All rights reserved.**
 
 Personal, non-commercial use only. Intended for protocol research on software you are permitted to analyze. SoulWorker and all game assets belong to their respective owners; this project contains no game files.
+
+## 📧 Contact
+
+- GitHub: [AliesterEroan/ultimia-sniff](https://github.com/AliesterEroan/ultimia-sniff)
+- Issues: [Create an issue](https://github.com/AliesterEroan/ultimia-sniff/issues)
 
 ---
 
