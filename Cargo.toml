@@ -1,0 +1,27 @@
+[package]
+name = "ultimia-sniff"
+version = "0.1.0"
+edition = "2021"
+description = "SoulWorker packet-recon MITM proxy + dashboard (Rust port of sniff_proxy.py)"
+build = "build.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-single-instance = "2"
+tauri-plugin-dialog = "2"
+tokio = { version = "1", features = ["rt-multi-thread", "net", "io-util", "sync", "time", "macros", "signal", "fs"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+aes = "0.8"
+ctr = "0.9"
+pcap = "2"
+
+[profile.release]
+opt-level = 2
+strip = true
+lto = true
+codegen-units = 1
+panic = "abort"

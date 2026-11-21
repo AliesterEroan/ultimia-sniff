@@ -1,0 +1,725 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Ultimia Sniff — Packet Recon</title><link rel="icon" href="/assets/img/icon.png">
+<style>
+@font-face{font-family:'Chakra Petch';font-weight:700;src:url('/assets/fonts/chakra-petch-700.woff2') format('woff2')}
+@font-face{font-family:'Rajdhani';font-weight:600;src:url('/assets/fonts/rajdhani-600.woff2') format('woff2')}
+@font-face{font-family:'Rajdhani';font-weight:700;src:url('/assets/fonts/rajdhani-700.woff2') format('woff2')}
+@font-face{font-family:'Teko';font-weight:700;src:url('/assets/fonts/teko-700.woff2') format('woff2')}
+:root{
+  --bg:#161009; --bg2:#1d140d; --panel:#241a12; --panel2:#1c130c;
+  --line:#3d2c1e; --line2:#54402a;
+  --txt:#f2e7d5; --dim:#ab9377;
+  --org:#ff8a1e; --org2:#ffbe6e; --red:#ff4d3d; --amber:#ffc24d;
+  --ok:#8fd18f; --bad:#ff6a5e;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:13px/1.45 'Rajdhani',ui-monospace,Consolas,monospace}
+header{position:relative;border-bottom:1px solid var(--line);background:linear-gradient(180deg,var(--bg2),var(--bg));box-shadow:0 1px 0 rgba(255,138,30,.08),0 10px 30px rgba(0,0,0,.35)}
+.hero{position:relative;height:170px;overflow:hidden;background:linear-gradient(180deg,#241a12,#161009)}
+.hero img.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 25%;opacity:.5}
+.hero::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,var(--bg) 0%,rgba(22,16,9,.7) 45%,rgba(22,16,9,.1) 80%),linear-gradient(0deg,var(--bg),transparent 50%);pointer-events:none}
+.hero-in{position:absolute;left:26px;bottom:14px;z-index:2}
+.brand{display:flex;align-items:center;gap:10px}
+.brand .bicon{width:34px;height:34px;object-fit:contain;flex:none}
+.wordmark{font-family:'Chakra Petch';font-size:22px;font-weight:700;letter-spacing:4px;line-height:1;background:linear-gradient(90deg,#fff 10%,var(--org2) 55%,var(--red) 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{font-family:'Teko';font-size:13px;color:var(--dim);letter-spacing:3px}
+.sub b{color:var(--org2);font-weight:700}
+.controls{position:absolute;right:26px;bottom:14px;display:flex;flex-direction:column;align-items:flex-end;gap:7px;z-index:2}
+.btnrow{display:flex;gap:10px}
+.btn{display:inline-flex;align-items:center;gap:7px;padding:7px 15px;border-radius:6px;border:1px solid var(--line2);background:var(--panel);color:var(--txt);font-family:'Chakra Petch';font-size:11px;font-weight:700;letter-spacing:1px;cursor:pointer;transition:.15s}
+.btn:hover{border-color:var(--org);color:#fff;transform:translateY(-1px);box-shadow:0 4px 14px rgba(255,138,30,.18)}
+.btn.stop{background:linear-gradient(135deg,#7f1d1d,#450a0a);border-color:var(--red);color:#fecaca}
+.btn.go{background:linear-gradient(135deg,#b45309,#7c2d12);border-color:var(--org);color:#fde68a}
+.btn:disabled{opacity:.5;cursor:default;transform:none}
+.note{font-family:'Chakra Petch';font-size:10px;letter-spacing:1px;color:var(--dim)}
+main{padding:16px 18px;max-width:1400px;margin:0 auto}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:16px}
+.card{background:linear-gradient(160deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:8px;padding:12px 14px;position:relative;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,.25)}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--org),var(--red),var(--amber))}
+.card .n{font-family:'Teko';font-size:30px;font-weight:700;color:#fff;line-height:1}
+.card .l{color:var(--dim);font-size:10px;text-transform:uppercase;letter-spacing:1px;font-family:'Chakra Petch'}
+.statusbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.chip{display:inline-flex;align-items:center;gap:7px;padding:5px 12px;border:1px solid var(--line2);border-radius:6px;background:var(--panel);font-family:'Chakra Petch';font-size:10px;font-weight:700;letter-spacing:1px;color:var(--dim)}
+.chip b{color:var(--org2);font-weight:700}
+.chip .v{color:var(--txt)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--bad);box-shadow:0 0 8px currentColor}
+.dot.on{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+.livetag{margin-left:auto;display:inline-flex;align-items:center;padding:5px 14px;border-radius:6px;font-family:'Chakra Petch';font-size:11px;font-weight:700;letter-spacing:1.5px;border:1px solid var(--line2);color:var(--dim);background:var(--panel)}
+.livetag.on{color:var(--ok);border-color:#2f5c2f;background:#14210f}
+.tabs{display:flex;gap:4px;padding:0 18px;background:var(--bg2);border-bottom:1px solid var(--line);margin-bottom:14px}
+.tab{background:none;border:1px solid transparent;border-bottom:none;color:var(--dim);padding:12px 20px;font-family:'Chakra Petch';font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;cursor:pointer;transition:.15s}
+.tab:hover{color:var(--org2);background:rgba(255,138,30,.05)}
+.tab.on{color:#fff;border-color:var(--line2);background:linear-gradient(180deg,var(--panel),var(--panel2));clip-path:polygon(10px 0,100% 0,100% 100%,0 100%,0 10px);box-shadow:inset 0 2px 0 var(--org)}
+.tab svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-2px;margin-right:7px;opacity:.85}
+.page{display:none}
+.page.on{display:block}
+table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,.25)}
+th{color:var(--org2);font-weight:600;text-transform:uppercase;font-size:10px;letter-spacing:1px;background:linear-gradient(180deg,#2c1f13,#221810);font-family:'Chakra Petch';padding:8px 10px;text-align:left;position:sticky;top:0}
+td{padding:6px 10px;border-top:1px solid var(--line);font-size:12px;vertical-align:top}
+tr:hover td{background:#2e2115}
+.px{font-family:'JetBrains Mono',Consolas,monospace;font-size:11px;color:#c9b49a;word-break:break-all;max-width:520px}
+.tag{display:inline-block;padding:1px 8px;border-radius:4px;background:#3a2410;color:var(--org2);font-size:10px;border:1px solid #6b4218;font-family:'Chakra Petch';letter-spacing:.5px}
+.dir-c{color:var(--org2)} .dir-s{color:var(--amber)}
+.toolbar{display:flex;gap:8px;margin-bottom:12px;align-items:center;flex-wrap:wrap}
+input[type=text],input[type=number],select{background:#120c07;border:1px solid var(--line2);border-radius:6px;color:var(--txt);font-family:'Rajdhani';font-size:13px;padding:7px 12px;outline:none;min-width:120px}
+input[type=text]:focus,input[type=number]:focus,select:focus{border-color:var(--org)}
+select{cursor:pointer}
+label.flt{font-family:'Chakra Petch';font-size:10px;font-weight:700;letter-spacing:1px;color:var(--dim);display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.feedwrap{max-height:70vh;overflow:auto;border-radius:8px}
+#feed td{white-space:nowrap}
+#feed td.px{white-space:normal}
+.mono{font-family:'JetBrains Mono',Consolas,monospace;font-size:11px}
+tr.sel td{background:#33220f}
+.detail{background:#120c07;border:1px solid var(--line);border-radius:8px;padding:12px;margin-top:12px;display:none}
+.detail h4{margin:0 0 8px;font-family:'Chakra Petch';font-size:11px;letter-spacing:1.5px;color:var(--org2)}
+/* settings + credits */
+.setgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px;max-width:900px}
+.setcard{background:linear-gradient(160deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:8px;padding:14px 16px;box-shadow:0 4px 16px rgba(0,0,0,.25)}
+.setcard h3{margin:0 0 10px;font-family:'Chakra Petch';font-size:11px;letter-spacing:1.5px;color:var(--org2);text-transform:uppercase}
+.frow{margin-bottom:10px}
+.frow label{display:block;font-family:'Chakra Petch';font-size:9px;font-weight:700;letter-spacing:1px;color:var(--dim);margin-bottom:4px}
+.frow input[type=text],.frow input[type=number]{width:100%;min-width:0}
+.fhint{font-size:10px;color:var(--dim);margin-top:3px}
+.chk{display:flex;gap:8px;align-items:center;cursor:pointer;font-size:12px;color:var(--txt)}
+.chk input{accent-color:var(--org)}
+.credits{max-width:760px}
+.credits h2{font-family:'Chakra Petch';font-size:16px;letter-spacing:2px;color:var(--org2);margin:0 0 12px}
+.credits h3{font-family:'Chakra Petch';font-size:11px;letter-spacing:1.5px;color:var(--org2);margin:18px 0 6px;text-transform:uppercase}
+.credits p,.credits li{color:var(--dim);font-size:13px}
+.credits code{color:var(--org2);font-family:'JetBrains Mono',Consolas,monospace;font-size:11px}
+/* help / field guide */
+.help .hlead{color:var(--txt);font-size:13px;max-width:820px}
+.help .hgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;margin:16px 0}
+.help .setcard h3{display:flex;align-items:center;gap:8px}
+.help .setcard h3 svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.help .setcard p,.help .setcard li{color:var(--dim);font-size:12px;margin:6px 0}
+.help .setcard ul{margin:6px 0;padding-left:18px}
+.help .setcard b{color:var(--org2)}
+.help h3{margin:20px 0 6px}
+.help ul{margin:6px 0;padding-left:18px}
+.help li{margin:4px 0}
+.help b{color:var(--org2)}
+.setmsg{font-family:'Chakra Petch';font-size:10px;letter-spacing:1px;margin-top:10px;min-height:14px}
+.setmsg.ok{color:var(--ok)} .setmsg.err{color:var(--bad)}
+/* boot overlay + feed loading */
+#boot{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 38%,#241a12 0%,var(--bg) 72%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;z-index:50;transition:opacity .3s}
+#boot.gone{opacity:0;pointer-events:none}
+#boot .bicon{width:64px;height:64px;object-fit:contain;filter:drop-shadow(0 6px 22px rgba(255,138,30,.35));animation:bfloat 2.4s ease-in-out infinite}
+@keyframes bfloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+#boot .bword{font-family:'Chakra Petch';font-size:26px;font-weight:700;letter-spacing:5px;background:linear-gradient(90deg,#fff 10%,var(--org2) 55%,var(--red) 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+#boot .bsub{font-family:'Teko';font-size:13px;letter-spacing:4px;color:var(--dim);margin-top:-6px}
+#boot .bbar{position:relative;width:220px;height:3px;border-radius:2px;background:var(--line);overflow:hidden;margin-top:6px}
+#boot .bbar i{position:absolute;top:0;bottom:0;width:40%;border-radius:2px;background:linear-gradient(90deg,var(--org),var(--red));animation:bslide 1.2s ease-in-out infinite}
+@keyframes bslide{0%{left:-40%}100%{left:100%}}
+#boot .bstat{font-family:'Chakra Petch';font-size:11px;letter-spacing:2px;color:var(--dim)}
+#boot .bstat.err{color:var(--bad)}
+#status.err{color:var(--bad)}
+tr.loading td{color:var(--dim);text-align:center;padding:18px;font-family:'Chakra Petch';font-size:11px;letter-spacing:2px}
+/* hexdump + strings in packet detail */
+.dump{font-family:'JetBrains Mono',Consolas,monospace;font-size:11px;line-height:1.5;white-space:pre}
+.hrow .hoff{color:var(--dim);margin-right:10px}
+.hrow .hhex{color:#c9b49a}
+.hrow .hasc{color:var(--org2);margin-left:10px}
+.srow{color:var(--amber);margin:2px 0}
+.srow .hoff{color:var(--dim);margin-right:10px}
+.modlist{display:flex;flex-direction:column;gap:5px}
+.modrow{display:flex;align-items:center;gap:10px;font-size:12px}
+.modrow .mname{width:110px;color:var(--txt);font-family:'Chakra Petch';font-size:10px;font-weight:700;letter-spacing:1px}
+.modrow .mbar{flex:1;height:8px;background:#120c07;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.modrow .mbar i{display:block;height:100%;background:linear-gradient(90deg,var(--org),var(--red))}
+.modrow .mcount{width:56px;text-align:right;color:var(--dim);font-family:'JetBrains Mono',Consolas,monospace;font-size:11px}
+/* toasts — action errors/confirmations that poll() must not clobber */
+#toasts{position:fixed;top:14px;right:14px;z-index:80;display:flex;flex-direction:column;gap:8px;max-width:400px}
+.toast{padding:10px 14px;border-radius:7px;border:1px solid var(--line2);background:linear-gradient(160deg,var(--panel),var(--panel2));color:var(--txt);font-family:'Chakra Petch';font-size:11px;letter-spacing:.5px;line-height:1.45;box-shadow:0 6px 22px rgba(0,0,0,.45);animation:tin .2s ease-out;word-break:break-word}
+.toast.ok{border-color:#2f5c2f;background:#14210f;color:var(--ok)}
+.toast.err{border-color:#6b2420;background:#2a1210;color:var(--bad)}
+.toast.out{opacity:0;transform:translateX(12px);transition:.3s}
+@keyframes tin{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:none}}
+/* capture diagnostics */
+.diag{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+.dcell{background:#120c07;border:1px solid var(--line);border-radius:6px;padding:9px 11px}
+.dcell .dn{font-family:'Teko';font-size:24px;font-weight:700;color:#fff;line-height:1}
+.dcell .dl{color:var(--dim);font-size:9px;text-transform:uppercase;letter-spacing:1px;font-family:'Chakra Petch';margin-top:3px}
+.dcell.warn .dn{color:var(--amber)}
+.fhint b{color:var(--org2)}
+tr.empty td{color:var(--dim);text-align:center;padding:26px 18px;font-family:'Chakra Petch';font-size:11px;letter-spacing:1px;line-height:1.8}
+tr.empty b{color:var(--org2)}
+/* print-report overlay — PDF export via the browser's Save as PDF */
+#printOverlay{display:none;position:fixed;inset:0;z-index:90;background:#fff;overflow:auto}
+#printOverlay.on{display:block}
+.printBar{position:sticky;top:0;display:flex;align-items:center;gap:10px;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line2);z-index:2}
+.printTitle{font-family:'Chakra Petch';font-size:11px;font-weight:700;letter-spacing:1px;color:var(--org2);margin-right:auto}
+@media print{
+  body.printing{background:#fff}
+  body.printing>*:not(#printOverlay){display:none!important}
+  body.printing #printOverlay{position:static;display:block;overflow:visible}
+  body.printing .printBar{display:none!important}
+  @page{margin:14mm}
+}
+/* ===== Midnight theme (cool) — opt-in via data-theme="launcher" on <html>.
+   The legacy warm palette above is untouched; layout, fonts and spacing are unchanged. ===== */
+[data-theme="launcher"]{
+  --bg:#05070b; --bg2:#0c0d12; --panel:#0c101a; --panel2:#0b0f18;
+  --line:#232b3a; --line2:#2b3548;
+  --txt:#e2e8f0; --dim:#94a3b8;
+  --org:#f97316; --org2:#fb923c; --red:#ef4444; --amber:#f59e0b;
+  --ok:#34d399; --bad:#f87171;
+}
+[data-theme="launcher"] .hero{background:linear-gradient(180deg,#0c101a,#05070b)}
+[data-theme="launcher"] .hero::after{background:linear-gradient(90deg,var(--bg) 0%,rgba(5,7,11,.7) 45%,rgba(5,7,11,.1) 80%),linear-gradient(0deg,var(--bg),transparent 50%)}
+[data-theme="launcher"] #boot{background:radial-gradient(ellipse at 50% 38%,#0c101a 0%,var(--bg) 72%)}
+[data-theme="launcher"] th{background:linear-gradient(180deg,#131a2a,#0e1420)}
+[data-theme="launcher"] tr:hover td{background:#161d2e}
+[data-theme="launcher"] tr.sel td{background:#1a2233}
+[data-theme="launcher"] .tag{background:#131a2a;border-color:#2b3548}
+[data-theme="launcher"] input[type=text],[data-theme="launcher"] input[type=number],[data-theme="launcher"] select{background:#080b12}
+[data-theme="launcher"] .detail,[data-theme="launcher"] .modrow .mbar,[data-theme="launcher"] .dcell{background:#080b12}
+[data-theme="launcher"] .px,[data-theme="launcher"] .hrow .hhex{color:#9aa7b8}
+[data-theme="launcher"] .btn.go{background:linear-gradient(135deg,#ea580c,#9a3412);color:#ffedd5}
+[data-theme="launcher"] .livetag.on,[data-theme="launcher"] .toast.ok{border-color:#2f5c46;background:#0e211a}
+[data-theme="launcher"] header{box-shadow:0 1px 0 rgba(249,115,22,.08),0 10px 30px rgba(0,0,0,.35)}
+[data-theme="launcher"] .btn:hover{box-shadow:0 4px 14px rgba(249,115,22,.18)}
+[data-theme="launcher"] .tab:hover{background:rgba(249,115,22,.05)}
+[data-theme="launcher"] #boot .bicon{filter:drop-shadow(0 6px 22px rgba(249,115,22,.35))}
+/* Appearance picker — lives on the Settings page, same visual language as the cards */
+/* Appearance picker (Settings). Each card previews its own fixed palette so the
+   inactive theme is still visible before you commit to it. */
+.setcard.appearance{grid-column:1/-1}
+.tp-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:-4px 0 12px}
+.tp-head .fhint{margin:0}
+.tp-cards{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tp-card{position:relative;display:flex;flex-direction:column;gap:10px;padding:10px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;cursor:pointer;text-align:left;font:inherit;color:var(--txt);transition:.15s}
+.tp-card:hover{border-color:var(--line2);transform:translateY(-1px)}
+.tp-card[aria-checked="true"]{border-color:var(--org);box-shadow:0 0 0 1px var(--org),0 6px 18px rgba(0,0,0,.3)}
+.tp-card:focus-visible{outline:2px solid var(--org2);outline-offset:2px}
+.tp-prev{display:block;height:88px;border-radius:6px;overflow:hidden;border:1px solid rgba(255,255,255,.07)}
+.tp-bar{display:flex;align-items:center;gap:4px;height:16px;padding:0 6px}
+.tp-bar i{display:block;width:15px;height:3px;border-radius:2px}
+.tp-dot{width:5px!important;height:5px!important;border-radius:50%!important;margin-right:2px}
+.tp-body{display:flex;gap:6px;padding:7px 6px}
+.tp-panel{flex:1;display:flex;flex-direction:column;gap:4px;padding:6px;border-radius:4px}
+.tp-side{width:34%;display:flex;flex-direction:column;gap:4px;padding:6px;border-radius:4px}
+.tp-panel i,.tp-side i{display:block;height:3px;border-radius:2px}
+.tp-btn{display:block;height:10px;border-radius:3px;margin-top:auto}
+.tp-meta b{display:block;font-family:'Chakra Petch';font-size:12px;font-weight:700;letter-spacing:1px}
+.tp-meta i{display:block;font-style:normal;font-size:10px;color:var(--dim);line-height:1.45;margin-top:2px}
+.tp-check{position:absolute;top:8px;right:8px;width:17px;height:17px;border-radius:50%;display:none;align-items:center;justify-content:center;background:var(--org);color:#1a1005;font-size:11px;font-weight:700;line-height:1}
+.tp-card[aria-checked="true"] .tp-check{display:flex}
+.tp-card[data-t="legacy"] .tp-prev{background:#161009}
+.tp-card[data-t="legacy"] .tp-bar{background:#241a12;border-bottom:1px solid #3d2c1e}
+.tp-card[data-t="legacy"] .tp-bar i.tp-dot{background:#ff8a1e}
+.tp-card[data-t="legacy"] .tp-bar i{background:#54402a}
+.tp-card[data-t="legacy"] .tp-panel{background:#241a12;border:1px solid #3d2c1e}
+.tp-card[data-t="legacy"] .tp-side{background:#1c130c;border:1px solid #3d2c1e}
+.tp-card[data-t="legacy"] .tp-panel i{background:#f2e7d5}
+.tp-card[data-t="legacy"] .tp-panel i:nth-of-type(2),.tp-card[data-t="legacy"] .tp-side i{background:#ab9377}
+.tp-card[data-t="legacy"] .tp-side i:nth-of-type(2){width:60%}
+.tp-card[data-t="legacy"] .tp-btn{background:linear-gradient(135deg,#ff8a1e,#ff4d3d)}
+.tp-card[data-t="launcher"] .tp-prev{background:#05070b}
+.tp-card[data-t="launcher"] .tp-bar{background:#0c101a;border-bottom:1px solid #232b3a}
+.tp-card[data-t="launcher"] .tp-bar i.tp-dot{background:#f97316}
+.tp-card[data-t="launcher"] .tp-bar i{background:#2b3548}
+.tp-card[data-t="launcher"] .tp-panel{background:#0c101a;border:1px solid #232b3a}
+.tp-card[data-t="launcher"] .tp-side{background:#0b0f18;border:1px solid #232b3a}
+.tp-card[data-t="launcher"] .tp-panel i{background:#e2e8f0}
+.tp-card[data-t="launcher"] .tp-panel i:nth-of-type(2),.tp-card[data-t="launcher"] .tp-side i{background:#94a3b8}
+.tp-card[data-t="launcher"] .tp-side i:nth-of-type(2){width:60%}
+.tp-card[data-t="launcher"] .tp-btn{background:linear-gradient(135deg,#f97316,#ef4444)}
+@media (max-width:620px){.tp-cards{grid-template-columns:1fr}}
+</style><script>try{if(localStorage.getItem('ultimia-sniff-theme')==='launcher')document.documentElement.dataset.theme='launcher';}catch(e){}</script></head><body>
+<header><div class="hero">
+  <img class="bg" src="/assets/img/hero.jpg" alt="">
+  <div class="hero-in"><div class="brand">
+    <img class="bicon" src="/assets/img/icon.png" alt="">
+    <div class="wordmark">ULTIMIA SNIFF</div>
+    <div class="sub">PACKET RECON · <b id="liveWord">LIVE</b></div>
+  </div></div>
+  <div class="controls">
+    <span class="note" id="status">connecting…</span>
+    <div class="btnrow">
+      <button class="btn go proxy" id="btnProxy">START PROXY</button>
+      <button class="btn go pcap" id="btnPcap">PCAP OFF</button>
+    </div>
+  </div>
+</div></header>
+<nav class="tabs">
+  <div class="tab on" data-tab="overview"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>OVERVIEW</div>
+  <div class="tab" data-tab="feed"><svg viewBox="0 0 24 24"><path d="M3 12h4l2-7 4 14 2-7h6"/></svg>FEED</div>
+  <div class="tab" data-tab="settings"><svg viewBox="0 0 24 24"><path d="M4 8h10M18 8h2M4 16h4M12 16h8"/><circle cx="16" cy="8" r="2"/><circle cx="10" cy="16" r="2"/></svg>SETTINGS</div>
+  <div class="tab" data-tab="help"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>HELP</div>
+  <div class="tab" data-tab="credits"><svg viewBox="0 0 24 24"><polygon points="12 2 15.1 8.3 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 8.9 8.3 12 2"/></svg>CREDITS</div>
+</nav>
+<main>
+  <div class="page on" id="page-overview">
+    <div class="cards" id="cards"></div>
+    <div class="statusbar">
+      <span class="chip"><i class="dot" id="dotProxy"></i>PROXY<b class="v" id="vListen">—</b></span>
+      <span class="chip"><i class="dot" id="dotPcap"></i>PCAP<b class="v" id="vPcap">OFF</b></span>
+      <span class="chip"><i class="dot" id="dotTarget"></i>TARGET<b class="v" id="vTarget">—</b></span>
+      <span class="livetag off" id="liveTag">OFFLINE</span>
+    </div>
+    <div class="setcard" style="max-width:900px">
+      <h3>Top modules</h3>
+      <div id="topMods" class="modlist"><div class="fhint">no packets yet</div></div>
+    </div>
+    <div class="setcard" style="max-width:900px;margin-top:14px">
+      <h3>Capture diagnostics</h3>
+      <div class="diag">
+        <div class="dcell"><div class="dn" id="dSegC">0</div><div class="dl">C&#8594;S segments</div></div>
+        <div class="dcell"><div class="dn" id="dSegS">0</div><div class="dl">S&#8594;C segments</div></div>
+        <div class="dcell" id="cellFrmC"><div class="dn" id="dFrmC">0</div><div class="dl">C&#8594;S frames</div></div>
+        <div class="dcell" id="cellFrmS"><div class="dn" id="dFrmS">0</div><div class="dl">S&#8594;C frames</div></div>
+        <div class="dcell"><div class="dn" id="dCap">0 B</div><div class="dl">capture file</div></div>
+      </div>
+      <div class="fhint" style="margin-top:9px">Passive PCAP counters — segments are TCP payloads seen, frames are packets decoded. Start PCAP <b>before</b> launching the game: joining mid-session decodes C&#8594;S but not S&#8594;C. Segments climbing while frames stay 0 means a decode/resync problem on that direction.</div>
+    </div>
+  </div>
+
+  <div class="page" id="page-feed">
+    <div class="toolbar">
+      <input type="text" id="filter" placeholder="filter — name, sub, hex… (e.g. League, Whisper, 0x22)">
+      <select id="fMod"><option value="">ALL MODULES</option></select>
+      <select id="fDir"><option value="">BOTH DIRS</option><option value="C->S">C&#8594;S</option><option value="S->C">S&#8594;C</option></select>
+      <select id="fMode"><option value="">ALL MODES</option><option value="0">mode 0</option><option value="1">mode 1 (XOR)</option><option value="3">mode 3 (AES)</option></select>
+      <label class="flt"><input type="checkbox" id="autoTop" checked> autoscroll</label>
+      <button class="btn" id="btnPause">PAUSE</button>
+      <select id="exportFmt" title="Export format">
+        <option value="csv">CSV (Excel)</option>
+        <option value="txt">TXT (log)</option>
+        <option value="html">PDF (report)</option>
+        <option value="jsonl">JSONL (raw)</option>
+      </select>
+      <button class="btn" id="btnExport">EXPORT</button>
+      <button class="btn" id="btnOpenCap">OPEN FILE</button>
+      <button class="btn stop" id="btnClear" style="margin-left:auto"><svg viewBox="0 0 24 24" style="width:12px;height:12px;fill:currentColor"><path d="M6 6h12v12H6z"/></svg>CLEAR VIEW</button>
+    </div>
+    <div class="feedwrap"><table id="feed"><thead><tr>
+      <th>time</th><th>dir</th><th>module</th><th>sub</th><th>seq</th><th>mode</th><th>size</th><th>payload (decrypted)</th>
+    </tr></thead><tbody id="feedBody"><tr class="loading"><td colspan="8">LOADING PACKETS…</td></tr></tbody></table></div>
+    <div class="detail" id="detail"><h4 id="detailTitle"></h4><div class="mono" id="detailBody"></div></div>
+  </div>
+
+  <div class="page" id="page-settings">
+    <div class="setgrid">
+      <div class="setcard">
+        <h3>Proxy</h3>
+        <div class="frow"><label>LISTEN ADDRESS</label><input type="text" id="cfgListen" placeholder="127.0.0.1:15001"><div class="fhint">Where the game client connects. Empty = proxy off (UI only).</div></div>
+        <div class="frow"><label>TARGET SERVER</label><input type="text" id="cfgTarget" placeholder="43.159.147.134:10000"><div class="fhint">Real official server as host:port.</div></div>
+        <div class="frow"><label>CAPTURE FILE (.jsonl)</label><input type="text" id="cfgOut" placeholder="(memory only)"><div class="fhint">Every packet appended as JSONL. Leave empty for memory only.</div></div>
+      </div>
+      <div class="setcard">
+        <h3>Redirect</h3>
+        <div class="frow"><label class="chk"><input type="checkbox" id="cfgRedirect"> Rewrite server-list / enter-server targets</label><div class="fhint">Spins up local forwarders so ALL game-port traffic (guilds, parties…) is captured, not just login.</div></div>
+        <div class="frow"><label>REDIRECT IP</label><input type="text" id="cfgRedirIp" placeholder="127.0.0.1"><div class="fhint">IP written into rewritten packets — must be reachable by the client.</div></div>
+        <div class="frow"><label>REDIRECT BASE PORT</label><input type="number" id="cfgRedirBase" placeholder="16000" min="1024" max="65535"></div>
+        <div class="frow"><label class="chk"><input type="checkbox" id="cfgOpenBrowser"> Open this UI in the browser on start</label></div>
+        <div class="frow"><label>UI ADDRESS</label><input type="text" id="cfgUi" placeholder="127.0.0.1:8378"></div>
+      </div>
+      <div class="setcard appearance">
+        <h3>Appearance</h3>
+        <div class="tp-head"><span class="fhint">Colour theme only — layout and fonts never change. Click a look to apply it instantly; no SAVE needed.</span></div>
+        <div class="tp-cards" role="radiogroup" aria-label="Colour theme">
+          <button class="tp-card" type="button" role="radio" aria-checked="true" data-t="legacy">
+            <span class="tp-prev" aria-hidden="true"><span class="tp-bar"><i class="tp-dot"></i><i></i><i></i></span><span class="tp-body"><span class="tp-panel"><i></i><i></i><b class="tp-btn"></b></span><span class="tp-side"><i></i><i></i></span></span></span>
+            <span class="tp-meta"><b>Ember</b><i>Warm amber on toasted brown — the original Ultimia console glow.</i></span>
+            <span class="tp-check" aria-hidden="true">✓</span>
+          </button>
+          <button class="tp-card" type="button" role="radio" aria-checked="false" data-t="launcher">
+            <span class="tp-prev" aria-hidden="true"><span class="tp-bar"><i class="tp-dot"></i><i></i><i></i></span><span class="tp-body"><span class="tp-panel"><i></i><i></i><b class="tp-btn"></b></span><span class="tp-side"><i></i><i></i></span></span></span>
+            <span class="tp-meta"><b>Midnight</b><i>Cool slate on near-black — the Ultimia Launcher night look.</i></span>
+            <span class="tp-check" aria-hidden="true">✓</span>
+          </button>
+        </div>
+      </div>
+    </div>
+    <div class="btnrow" style="margin-top:14px">
+      <button class="btn go" id="btnSave">SAVE SETTINGS</button>
+      <button class="btn" id="btnRestart">RESTART TO APPLY</button>
+    </div>
+    <div class="setmsg" id="setMsg"></div>
+    <p class="fhint" style="margin-top:8px">Settings persist to <code id="cfgPath">sniff.json</code>. Restart re-launches the sniffer with the saved config.</p>
+  </div>
+
+  <div class="page" id="page-help">
+    <div class="credits help">
+      <h2>HELP &amp; FIELD GUIDE</h2>
+      <p class="hlead">Ultimia Sniff captures SoulWorker traffic two ways. Pick the mode that matches your target, start capture <b>before</b> the client connects, then read the decoded packets in the FEED. Nothing is sent anywhere except the capture file you choose.</p>
+
+      <div class="hgrid">
+        <div class="setcard">
+          <h3><svg viewBox="0 0 24 24"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>PCAP — passive capture</h3>
+          <p>Watches traffic at the network card via Npcap. The game talks to the official servers directly; nothing is redirected, injected or modified. This is the mode for official-server recon.</p>
+          <ul>
+            <li>Requires <b>Npcap</b> installed and Ultimia Sniff running <b>as administrator</b>.</li>
+            <li>Press <b>PCAP OFF</b> (it flips to PCAP ON) <b>before</b> launching the game.</li>
+            <li>Official ports: <code>10000</code> login/gate, <code>10200</code> in-game session.</li>
+            <li>Joining mid-session decodes C&#8594;S but not S&#8594;C — the cipher stream needs the connection start.</li>
+          </ul>
+        </div>
+        <div class="setcard">
+          <h3><svg viewBox="0 0 24 24"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="M4 4l5 5"/></svg>PROXY — active MITM</h3>
+          <p>Accepts a local connection and forwards it to a target you control (your emulator). Use only for traffic whose destination you own — never point it at servers you don't run.</p>
+          <ul>
+            <li>Set <b>LISTEN</b> (where the client connects) and <b>TARGET</b> (your server) in Settings.</li>
+            <li>Press <b>START PROXY</b>, then point the client at the listen address.</li>
+            <li>Optional <b>Redirect</b> rewrites server-list / enter-server targets so all game-port traffic (guilds, parties…) is captured, not just login.</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3>Reading the FEED</h3>
+      <ul>
+        <li>Columns: <b>time</b>, <b>dir</b> (C&#8594;S orange / S&#8594;C amber), <b>module</b>, <b>sub</b>, <b>seq</b>, <b>mode</b> (0 plain / 1 XOR / 3 AES), <b>size</b>, and the decrypted <b>payload</b> hex.</li>
+        <li>Click any row for a full <b>hex dump</b> plus printable <b>strings</b> of the body.</li>
+        <li>Filter by free text (name, sub, hex), or narrow by <b>module</b>, <b>direction</b> and <b>mode</b>. <b>Autoscroll</b> follows the tail; <b>PAUSE</b> freezes the view without dropping packets.</li>
+        <li>Pick a format in the <b>EXPORT</b> dropdown, then press <b>EXPORT</b>: <b>CSV</b> opens directly in Excel; <b>TXT</b> is a readable, noise-filtered log; <b>PDF</b> opens a print-ready report — use your browser's <b>Save as PDF</b>; <b>JSONL</b> is the raw one-packet-per-line capture. Files are named with the session and UTC time. <b>OPEN FILE</b> reveals the capture folder; <b>CLEAR VIEW</b> empties the live buffer.</li>
+      </ul>
+
+      <h3>Capture diagnostics (Overview)</h3>
+      <ul>
+        <li><b>Segments</b> = TCP payloads seen on the wire; <b>frames</b> = packets successfully decoded. Both directions are counted separately.</li>
+        <li>Segments climbing while frames stay <b>0</b> (cell turns amber) means a decode / resync problem on that direction — usually missing connection-start crypto state. Restart capture before the client connects.</li>
+        <li><b>Capture file</b> shows the live size of the JSONL on disk (0 B when memory-only).</li>
+      </ul>
+
+      <h3>Settings</h3>
+      <ul>
+        <li><b>LISTEN / TARGET / CAPTURE FILE</b> and the <b>Redirect</b> group persist to <code>sniff.json</code>.</li>
+        <li><b>SAVE SETTINGS</b> applies redirect + capture changes live; <b>listen / target / UI</b> changes need <b>STOP+START proxy</b> or <b>RESTART TO APPLY</b>.</li>
+        <li><b>CAPTURE FILE</b> is the permanent record — set it BEFORE starting capture or packets only live in memory (lost on exit). It appends every decoded packet as JSONL in real time; the <b>EXPORT</b> dropdown turns it into CSV / TXT / PDF anytime.</li>
+        <li>Leave <b>CAPTURE FILE</b> empty for memory-only (nothing written to disk).</li>
+        <li><b>APPEARANCE</b> picks the colour theme — <b>Ember</b> (warm amber) or <b>Midnight</b> (cool slate). Each card previews its own palette, applies on click, and is remembered separately from <code>sniff.json</code>. Layout and fonts never change.</li>
+      </ul>
+
+      <h3>Troubleshooting</h3>
+      <ul>
+        <li><b>PCAP error toast</b> ("cannot open … is Npcap installed / running as administrator?") — install Npcap and relaunch Ultimia Sniff elevated; pick a real Ethernet/Wi-Fi adapter, not a VPN/virtual one.</li>
+        <li><b>No packets</b> — capture was started after the client connected, or the game isn't running. Start PCAP/proxy first, then launch.</li>
+        <li><b>CONNECTION LOST / OFFLINE</b> — the sniffer backend isn't running or the UI address changed. Relaunch Ultimia Sniff.</li>
+        <li><b>Export / open-file failures</b> surface as a red toast with the reason; check the capture path is writable.</li>
+      </ul>
+
+      <h3>Safe use</h3>
+      <p>Only capture traffic to servers you own or have explicit permission to test. Captures can contain <b>auth / session material</b> — keep them local, never commit or share them. Read-only by default: packets are forwarded unmodified except address fields when Redirect is enabled.</p>
+    </div>
+  </div>
+
+  <div class="page" id="page-credits">
+    <div class="credits">
+      <h2>ULTIMIA SNIFF</h2>
+      <p>Packet-recon MITM proxy for SoulWorker private-server research. Sits between the official client and the official servers, forwards traffic untouched, and logs every packet decrypted for analysis.</p>
+      <h3>Protocol</h3>
+      <p>Wire format and body ciphers reverse-engineered from <code>SoulWorker64.dll 2.3.34.7</code> (GB / Steam client). 11-byte cleartext header, modes 0/1/3 (plain / XOR / AES-128-CTR). Crypto tables and nonce layout verified against the client's own routines.</p>
+      <h3>Credits</h3>
+      <p><b>AliesterEroan</b> — owner &amp; build. Idea, direction, and testing for the Ultimia private-server project.</p>
+      <ul>
+        <li><b>swemu</b> — Rust SoulWorker server emulator by BocchiV. Crypto tables and wire-format knowledge originate here (AGPL-3.0).</li>
+        <li><b>OpenWorker</b> — C#/.NET SoulWorker server emulator. Protocol reference for unimplemented modules (league, party, friends).</li>
+        <li><b>SoulWorker</b> — game client by Wellbia / VALOFE. All protocol knowledge derives from the client binary; this tool is for private-server interoperability research only.</li>
+        <li>UI typefaces: Chakra Petch, Rajdhani, Teko (SIL Open Font License).</li>
+      </ul>
+      <h3>Notes</h3>
+      <p>Read-only capture by default: packets are forwarded unmodified except address fields inside server-list responses when Redirect is enabled. Do not use against servers you don't own or have permission to test.</p>
+    </div>
+  </div>
+</main>
+<div id="toasts"></div>
+<div id="boot"><img class="bicon" src="/assets/img/icon.png" alt=""><div class="bword">ULTIMIA SNIFF</div><div class="bsub">PACKET RECON</div><div class="bbar"><i></i></div><div class="bstat" id="bootStat">CONNECTING TO CAPTURE ENGINE…</div></div>
+<div id="printOverlay">
+  <div class="printBar">
+    <span class="printTitle">CAPTURE REPORT — print or save as PDF</span>
+    <button class="btn go" id="btnPrint"><svg viewBox="0 0 24 24" style="width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>PRINT / SAVE AS PDF</button>
+    <button class="btn" id="btnPrintClose">CLOSE</button>
+  </div>
+  <div id="printArea"></div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+// fetch with a hard timeout — a wedged WebView2 network service otherwise
+// leaves awaits pending forever (stuck "loading…", dead buttons).
+const apiFetch=(u,o)=>fetch(u,{...(o||{}),signal:AbortSignal.timeout(8000)});
+let packets=[], filter='', sel=-1, paused=false;
+let modsSeen='', feedLoaded=false;
+function toast(msg,kind){
+  const t=document.createElement('div');
+  t.className='toast '+(kind||'');
+  t.textContent=msg;
+  $('toasts').appendChild(t);
+  setTimeout(()=>{t.classList.add('out');setTimeout(()=>t.remove(),320)},kind==='err'?8000:4500);
+}
+function setBusy(btn,busy,busyLabel,idleLabel){
+  btn.disabled=busy;
+  if(busyLabel!=null)btn.textContent=busy?busyLabel:idleLabel;
+}
+function fmtBytes(n){
+  n=+n||0;
+  if(n<1024)return n+' B';
+  if(n<1048576)return (n/1024).toFixed(1)+' KB';
+  return (n/1048576).toFixed(2)+' MB';
+}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function fmtT(t){const d=new Date(t*1000);return d.toTimeString().slice(0,8)+'.'+String(d.getMilliseconds()).padStart(3,'0')}
+function hexBytes(h){const b=[];for(let i=0;i+1<h.length;i+=2)b.push(parseInt(h.substr(i,2),16));return b}
+function hexdump(hex){
+  const b=hexBytes(hex||''); let out='';
+  for(let o=0;o<b.length;o+=16){
+    const c=b.slice(o,o+16);
+    const hs=c.map(x=>x.toString(16).padStart(2,'0')).join(' ');
+    const asc=c.map(x=>x>=32&&x<127?String.fromCharCode(x):'.').join('');
+    out+=`<div class="hrow"><span class="hoff">${o.toString(16).padStart(4,'0')}</span><span class="hhex">${hs.padEnd(47,' ')}</span><span class="hasc">${esc(asc)}</span></div>`;
+  }
+  return out||'<div class="hrow"><span class="hoff">0000</span><span class="hhex">(empty body)</span></div>';
+}
+function astrings(hex){
+  const b=hexBytes(hex||''); const out=[]; let cur='',start=0;
+  for(let i=0;i<b.length;i++){const c=b[i];
+    if(c>=32&&c<127){if(!cur)start=i;cur+=String.fromCharCode(c)}
+    else{if(cur.length>=4)out.push(`<div class="srow"><span class="hoff">${start.toString(16).padStart(4,'0')}</span>${esc(cur)}</div>`);cur=''}
+  }
+  if(cur.length>=4)out.push(`<div class="srow"><span class="hoff">${start.toString(16).padStart(4,'0')}</span>${esc(cur)}</div>`);
+  return out.join('')||'<div class="srow">no printable strings</div>';
+}
+function render(){
+  // keep module dropdown in sync with seen modules
+  const sig=[...new Set(packets.map(p=>p.mod))].sort((a,b)=>a-b).join(',');
+  if(sig!==modsSeen){
+    modsSeen=sig; const keep=$('fMod').value; const sm=$('fMod');
+    sm.innerHTML='<option value="">ALL MODULES</option>';
+    [...new Set(packets.map(p=>p.mod))].sort((a,b)=>a-b).forEach(m=>{
+      const nm=packets.find(p=>p.mod===m)?.modname||('?');
+      sm.insertAdjacentHTML('beforeend',`<option value="${m}">${nm} (0x${m.toString(16).padStart(2,'0')})</option>`);
+    });
+    sm.value=keep;
+  }
+  const f=filter.toLowerCase(), fMod=$('fMod').value, fDir=$('fDir').value, fMode=$('fMode').value;
+  const rows=packets.filter(p=>(!f||JSON.stringify(p).toLowerCase().includes(f))
+    &&(!fMod||String(p.mod)===fMod)&&(!fDir||p.dir===fDir)&&(!fMode||String(p.mode)===fMode)).slice(-500);
+  if(!rows.length){
+    $('feedBody').innerHTML=!feedLoaded
+      ?'<tr class="loading"><td colspan="8">LOADING PACKETS…</td></tr>'
+      :(packets.length
+        ?'<tr class="empty"><td colspan="8">NO MATCHES — clear the filter or choose <b>ALL MODULES / BOTH DIRS</b>.</td></tr>'
+        :'<tr class="empty"><td colspan="8">NO PACKETS YET.<br>Press <b>PCAP OFF</b> for passive capture (or <b>START PROXY</b> for the emulator), then launch the game.<br>Start capture <b>before</b> the client connects so both directions decode.</td></tr>');
+    return;
+  }
+  $('feedBody').innerHTML=rows.map(p=>{
+    const i=packets.indexOf(p);
+    return `<tr data-i="${i}" class="${i===sel?'sel':''}">
+      <td class="mono">${fmtT(p.t)}</td>
+      <td class="${p.dir==='C->S'?'dir-c':'dir-s'} mono">${p.dir}</td>
+      <td><span class="tag">${esc(p.modname||'?')}</span></td>
+      <td class="mono" title="${esc(p.subname||'')}">${p.sub==null?'—':'0x'+p.sub.toString(16).padStart(2,'0')}${p.subname?' '+esc(p.subname):''}</td>
+      <td class="mono">${p.seq}</td><td class="mono">${p.mode}</td><td class="mono">${p.body_len}</td>
+      <td class="px">${esc(p.body_hex||'')}</td></tr>`}).join('');
+}
+$('feedBody').addEventListener('click',e=>{
+  const tr=e.target.closest('tr'); if(!tr)return;
+  sel=+tr.dataset.i; const p=packets[sel];
+  $('detail').style.display='block';
+  $('detailTitle').textContent=`${p.dir} · ${p.modname||'?'}${p.subname?' / '+p.subname:''} · sub 0x${(p.sub||0).toString(16).padStart(2,'0')} · seq ${p.seq} · mode ${p.mode} key 0x${p.key.toString(16).padStart(2,'0')} · ${p.body_len}B`+(p.redirect?'\nREDIRECT: '+p.redirect.join(', '):'');
+  $('detailBody').innerHTML=`<div class="fhint" style="margin:4px 0 2px">HEX</div><div class="dump">${hexdump(p.body_hex)}</div><div class="fhint" style="margin:8px 0 2px">STRINGS</div><div class="dump">${astrings(p.body_hex)}</div>`;
+  render();
+});
+$('filter').addEventListener('input',e=>{filter=e.target.value;render()});
+$('fMod').addEventListener('change',render);$('fDir').addEventListener('change',render);$('fMode').addEventListener('change',render);
+$('btnPause').onclick=()=>{paused=!paused;$('btnPause').textContent=paused?'RESUME':'PAUSE';$('btnPause').classList.toggle('stop',paused);if(!paused)render()};
+async function doExport(){
+  const btn=$('btnExport'), fmt=$('exportFmt').value, label=btn.textContent;
+  setBusy(btn,true,'EXPORTING…',label);
+  try{
+    const r=await apiFetch('/api/export?format='+encodeURIComponent(fmt));
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const n=parseInt(r.headers.get('X-Packet-Count')||'0',10);
+    if(!n){toast('Nothing to export — no packets captured yet. Start PCAP or the proxy, then launch the game.','err');return}
+    if(fmt==='html'){
+      $('printArea').innerHTML=await r.text();
+      document.body.classList.add('printing');
+      $('printOverlay').classList.add('on');
+      toast('Report ready — PRINT / SAVE AS PDF, or CLOSE to return','ok');
+      return;
+    }
+    const blob=await r.blob();
+    const m=(r.headers.get('Content-Disposition')||'').match(/filename="([^"]+)"/);
+    const fname=m?m[1]:('ultimia-sniff-capture.'+fmt);
+    // Native save dialog via the dialog plugin's invoke command (plugin JS
+    // globals aren't injected — only core.invoke is, via withGlobalTauri).
+    let savePath=null;
+    const tauri=window.__TAURI__;
+    if(tauri&&tauri.core&&tauri.core.invoke){
+      try{
+        savePath=await tauri.core.invoke('plugin:dialog|save',{options:{defaultPath:fname}});
+      }catch(e){toast('Save dialog error: '+(e.message||e),'err');return}
+      if(savePath===null||savePath===undefined){toast('Export cancelled','ok');return}
+    }
+    if(savePath){
+      const wr=await fetch('/api/write-file?path='+encodeURIComponent(savePath),{method:'POST',body:blob});
+      const wj=await wr.json().catch(()=>({ok:false}));
+      if(!wj.ok){toast('Save failed: '+(wj.error||'write error'),'err');return}
+      const nice={csv:'CSV (opens in Excel)',txt:'TXT log',jsonl:'JSONL'}[fmt]||fmt;
+      toast('Saved '+n+' packets as '+nice+' → '+savePath,'ok');
+    }else{
+      // Plain browser: no native dialog possible — ask for a path instead.
+      // Bare filenames land in the capture folder (resolved server-side).
+      const p=prompt('Save export to (full path, or filename for the captures folder):',fname);
+      if(p===null){toast('Export cancelled','ok');return}
+      const wr=await fetch('/api/write-file?path='+encodeURIComponent(p),{method:'POST',body:blob});
+      const wj=await wr.json().catch(()=>({ok:false}));
+      if(!wj.ok){toast('Save failed: '+(wj.error||'write error'),'err');return}
+      const nice={csv:'CSV (opens in Excel)',txt:'TXT log',jsonl:'JSONL'}[fmt]||fmt;
+      toast('Saved '+n+' packets as '+nice+' → '+wj.path,'ok');
+    }
+  }catch(e){toast('Export failed: '+(e.message||'API unreachable'),'err')}
+  finally{setBusy(btn,false,'EXPORTING…',label)}
+}
+$('btnExport').onclick=doExport;
+$('btnPrint').onclick=()=>window.print();
+function closePrint(){$('printOverlay').classList.remove('on');document.body.classList.remove('printing');$('printArea').innerHTML=''}
+$('btnPrintClose').onclick=closePrint;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('printOverlay').classList.contains('on'))closePrint()});
+$('btnOpenCap').onclick=async()=>{
+  try{const j=await(await apiFetch('/api/open-capture',{method:'POST'})).json();
+    if(!j.ok)toast(j.error||'could not open capture folder','err');
+  }catch(e){toast('Open file failed: API unreachable','err')}
+};
+$('btnClear').onclick=async()=>{
+  try{await apiFetch('/api/clear')}catch(e){toast('Clear failed: API unreachable','err')}
+  packets=[];sel=-1;modsSeen='';$('detail').style.display='none';render();
+};
+let proxyRunning=false, proxyBusy=false;
+async function proxyToggle(){
+  if(proxyBusy)return; proxyBusy=true;
+  const want=proxyRunning?'stop':'start';
+  const btn=$('btnProxy');
+  setBusy(btn,true,want==='start'?'STARTING…':'STOPPING…',null);
+  try{
+    const j=await(await apiFetch('/api/proxy/'+want,{method:'POST'})).json();
+    if(j.ok)toast(want==='start'?'Proxy started':'Proxy stopped','ok');
+    else toast('Proxy: '+(j.error||'action failed'),'err');
+  }catch(e){toast('Proxy unreachable — is Ultimia Sniff running?','err')}
+  proxyBusy=false; setBusy(btn,false,null,null); poll();
+}
+$('btnProxy').onclick=proxyToggle;
+let pcapRunning=false, pcapBusy=false;
+async function pcapToggle(){
+  if(pcapBusy)return; pcapBusy=true;
+  const want=pcapRunning?'stop':'start';
+  const btn=$('btnPcap');
+  setBusy(btn,true,want==='start'?'PCAP STARTING…':'PCAP STOPPING…',null);
+  try{
+    const j=await(await apiFetch('/api/pcap/'+want,{method:'POST'})).json();
+    if(j.ok)toast(want==='start'?'PCAP capture started — launch the game now':'PCAP capture stopped','ok');
+    else toast('PCAP: '+(j.error||'action failed'),'err');
+  }catch(e){toast('PCAP unreachable — is Ultimia Sniff running?','err')}
+  pcapBusy=false; setBusy(btn,false,null,null); poll();
+}
+$('btnPcap').onclick=pcapToggle;
+// tabs
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===t));
+  document.querySelectorAll('.page').forEach(p=>p.classList.toggle('on',p.id==='page-'+t.dataset.tab));
+  if(t.dataset.tab==='settings')loadConfig();
+});
+// Colour theme: Ember (warm) ↔ Midnight (cool). Persisted; layout unchanged.
+const THEME_KEY='ultimia-sniff-theme';
+function applyTheme(t){
+  document.documentElement.dataset.theme=t==='launcher'?'launcher':'legacy';
+  document.querySelectorAll('.tp-card').forEach(c=>c.setAttribute('aria-checked',c.dataset.t===t?'true':'false'));
+}
+let curTheme='legacy';try{curTheme=localStorage.getItem(THEME_KEY)==='launcher'?'launcher':'legacy';}catch(e){}
+applyTheme(curTheme);
+const tpCards=[...document.querySelectorAll('.tp-card')];
+tpCards.forEach(c=>c.onclick=()=>{curTheme=c.dataset.t;try{localStorage.setItem(THEME_KEY,curTheme);}catch(e){}applyTheme(curTheme);});
+document.querySelector('.tp-cards').addEventListener('keydown',e=>{
+  if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;
+  e.preventDefault();
+  const i=tpCards.findIndex(c=>c.getAttribute('aria-checked')==='true');
+  const n=tpCards[(i+(e.key==='ArrowRight'?1:tpCards.length-1))%tpCards.length];
+  n.focus(); n.click();
+});
+// settings
+async function loadConfig(){
+  setMsg('loading…','');
+  try{
+    const r=await(await apiFetch('/api/config')).json();
+    const c=r.config||{};
+    $('cfgListen').value=c.listen||'';$('cfgTarget').value=c.target||'';$('cfgOut').value=c.out||'';
+    $('cfgRedirect').checked=!!c.redirect;$('cfgRedirIp').value=c.redirect_ip||'';
+    $('cfgRedirBase').value=c.redirect_base??16000;$('cfgOpenBrowser').checked=c.open_browser!==false;
+    $('cfgUi').value=c.ui||'';$('cfgPath').textContent=r.path||'sniff.json';
+    setMsg('','');
+  }catch(e){setMsg('could not load config','err')}
+}
+function setMsg(t,cls){$('setMsg').textContent=t;$('setMsg').className='setmsg '+(cls||'')}
+function collectConfig(){
+  return {listen:$('cfgListen').value.trim(),target:$('cfgTarget').value.trim(),ui:$('cfgUi').value.trim(),
+    redirect:$('cfgRedirect').checked,redirect_ip:$('cfgRedirIp').value.trim(),
+    redirect_base:parseInt($('cfgRedirBase').value)||16000,out:$('cfgOut').value.trim(),
+    open_browser:$('cfgOpenBrowser').checked};
+}
+$('btnSave').onclick=async()=>{
+  const b=$('btnSave'); setBusy(b,true,'SAVING…','SAVE SETTINGS');
+  setMsg('saving…','');
+  try{
+    const j=await(await apiFetch('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(collectConfig())})).json();
+    setMsg(j.ok?(j.note||'saved'):(j.error||'failed'),j.ok?'ok':'err');
+    if(j.ok)toast(j.note||'Settings saved','ok');
+    else toast('Save failed: '+(j.error||'unknown error'),'err');
+  }catch(e){setMsg('could not reach the sniffer','err');toast('Save failed: API unreachable','err')}
+  setBusy(b,false,'SAVING…','SAVE SETTINGS');
+};
+$('btnRestart').onclick=async()=>{
+  const b=$('btnRestart'); setBusy(b,true,'RESTARTING…','RESTART TO APPLY');
+  setMsg('restarting…','');
+  try{
+    const j=await(await apiFetch('/api/restart',{method:'POST'})).json();
+    if(j.ok){toast('Restarting — the page will reconnect','ok');setMsg('restarting — page will reconnect','');setTimeout(()=>setBusy(b,false,'RESTARTING…','RESTART TO APPLY'),1500)}
+    else{toast('Restart failed: '+(j.error||'unknown error'),'err');setMsg(j.error||'failed','err');setBusy(b,false,'RESTARTING…','RESTART TO APPLY')}
+  }catch(e){toast('Restart failed: API unreachable','err');setMsg('could not reach the sniffer','err');setBusy(b,false,'RESTARTING…','RESTART TO APPLY')}
+};
+// SSE live feed
+const es=new EventSource('/api/stream');
+es.onmessage=m=>{const p=JSON.parse(m.data);packets.push(p);feedLoaded=true;if(packets.length>5000)packets=packets.slice(-4000);
+  if(!paused){render();if($('autoTop').checked)$('feedBody').parentElement.scrollTop=1e9}};
+es.onerror=()=>{$('status').textContent='reconnecting…';$('liveTag').className='livetag off';$('liveWord').textContent='OFFLINE'};
+// state polling
+let pollFails=0, booted=false, pollBusy=false;
+function setBoot(stat,cls){$('bootStat').textContent=stat;$('bootStat').className='bstat '+(cls||'')}
+async function poll(){if(pollBusy)return;pollBusy=true;try{
+  const s=await(await apiFetch('/api/state')).json();
+  if(!booted){booted=true;$('boot').classList.add('gone');setTimeout(()=>$('boot').remove(),400)}
+  pollFails=0;$('status').classList.remove('err');
+  $('vListen').textContent=s.listen||'—';$('vTarget').textContent=s.target||'—';
+  $('dotProxy').className='dot '+(s.proxy_running?'on':'');$('dotTarget').className='dot '+(s.sessions>0?'on':'');
+  $('dotPcap').className='dot '+(s.pcap_running?'on':'');$('vPcap').textContent=s.pcap_running?'ON':'OFF';$('vPcap').title=s.pcap_device||'';
+  proxyRunning=!!s.proxy_running;
+  pcapRunning=!!s.pcap_running;
+  if(!proxyBusy)document.querySelectorAll('.btn.proxy').forEach(b=>{b.textContent=proxyRunning?'STOP PROXY':'START PROXY';b.className='btn proxy '+(proxyRunning?'stop':'go')});
+  if(!pcapBusy)document.querySelectorAll('.btn.pcap').forEach(b=>{b.textContent=pcapRunning?'PCAP ON':'PCAP OFF';b.className='btn pcap '+(pcapRunning?'stop':'go')})
+  $('liveTag').className='livetag on';$('liveTag').textContent='LIVE';$('liveWord').textContent='LIVE';
+  $('status').textContent='live via SSE — no refresh needed';
+  $('cards').innerHTML=[
+    ['SESSIONS',s.sessions],['PACKETS',s.packets],['REDIRECTS',s.redirects||0],['UPTIME',s.uptime]
+  ].map(c=>`<div class="card"><div class="n">${c[1]}</div><div class="l">${c[0]}</div></div>`).join('');
+  const tm=s.top_modules||[], mx=tm.length?tm[0].count:1;
+  $('topMods').innerHTML=tm.length?tm.map(m=>`<div class="modrow"><span class="mname" title="0x${m.mod.toString(16).padStart(2,'0')}">${esc(m.name)}</span><span class="mbar"><i style="width:${Math.max(2,(m.count/mx*100)).toFixed(0)}%"></i></span><span class="mcount">${m.count}</span></div>`).join(''):'<div class="fhint">no packets yet</div>';
+  $('dSegC').textContent=s.pcap_c2s||0;$('dSegS').textContent=s.pcap_s2c||0;
+  $('dFrmC').textContent=s.pcap_frm_c2s||0;$('dFrmS').textContent=s.pcap_frm_s2c||0;
+  $('dCap').textContent=fmtBytes(s.capture_bytes);
+  $('cellFrmC').classList.toggle('warn',(s.pcap_c2s>0&&!(s.pcap_frm_c2s>0)));
+  $('cellFrmS').classList.toggle('warn',(s.pcap_s2c>0&&!(s.pcap_frm_s2c>0)));
+}catch(e){
+  pollFails++;
+  // Wedged webview/network service: fetches reject or hang while the page
+  // stays alive. Reload once per session to recover; if it persists the
+  // backend is really gone and a reload can't help anyway.
+  if(booted&&pollFails>=8){try{if(!sessionStorage.getItem('sniff-reloaded')){sessionStorage.setItem('sniff-reloaded','1');location.reload();}}catch(_){}}
+  if(!booted&&pollFails>20){setBoot('CANNOT REACH ULTIMIA SNIFF — is it running?','err')}
+  $('status').textContent=pollFails>2?'CONNECTION LOST — retrying…':'connecting…';
+  $('status').classList.add('err');
+  $('liveTag').className='livetag off';$('liveTag').textContent='OFFLINE';$('liveWord').textContent='OFFLINE';
+}finally{pollBusy=false}}
+poll();setInterval(poll,2000);
+// backlog
+apiFetch('/api/recent').then(r=>r.json()).then(a=>{packets=a;feedLoaded=true;render()})
+  .catch(()=>{feedLoaded=true;$('feedBody').innerHTML='<tr class="empty"><td colspan="8">FEED UNAVAILABLE — API NOT REACHABLE.<br>Check that Ultimia Sniff is running, then reload.</td></tr>'});
+</script></body></html>
